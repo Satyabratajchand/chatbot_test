@@ -1,0 +1,6 @@
+body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background:#f4f6f8; margin:0; height:100vh; display:flex; align-items:center; justify-content:center;}
+.login-card { background:white; padding:30px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,0.12); width:360px;}
+.login-card h2 { margin-top:0; margin-bottom:12px; text-align:center;}
+.login-card label { display:block; margin-top:10px; font-weight:600;}
+.login-card input { width:100%; padding:8px 10px; margin-top:6px; border:1px solid #ccc; border-radius:6px; box-sizing:border-box;}
+.login-card button { margin-top:16px; width:100%; padding:10px; background:#36aef4; color:white; font-weight:700; border:none; border-radius:8px; cursor:pointer;}

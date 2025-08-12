@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Incident Manager ChatBot </title>
+<style>
+  /* (style block copied exactly from your provided HTML) */
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #f4f6f8;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  /* Login Styles */
+  #loginContainer {
+    background: white;
+    padding: 30px 40px;
+    border-radius: 12px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    width: 320px;
+    display: none;
+    flex-direction: column;
+  }
+  #loginContainer h2 {
+    margin: 0 0 20px 0;
+    text-align: center;
+  }
+  #loginContainer label {
+    font-weight: 600;
+    margin-top: 10px;
+  }
+  #loginContainer input {
+    width: 100%;
+    padding: 8px 10px;
+    margin-top: 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    box-sizing: border-box;
+  }
+  #loginContainer button {
+    margin-top: 20px;
+    background: #36aef4;
+    color: white;
+    border: none;
+    padding: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 8px;
+  }
+  #loginError {
+    color: red;
+    margin-top: 10px;
+    text-align: center;
+    display: none;
+  }
+  /* Chat Styles */
+  #chatContainer {
+    background-color: #f4f6f8;
+    height: 90vh;
+    width: 900px;
+    display: none;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+  }
+  /* Left chat history panel */
+  #chatHistoryPanel {
+    width: 250px;
+    background: white;
+    border-right: 1px solid #ccc;
+    display: flex;
+    flex-direction: column;
+  }
+  #chatHistoryPanel header {
+    background: orange;
+    color: black;
+    padding: 14px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    text-align: center;
+  }
+  #chatHistoryList {
+    flex: 1;
+    overflow-y: auto;
+    padding: 10px;
+  }
+  .history-item {
+    padding: 8px 12px;
+    margin-bottom: 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 14px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .history-item.bot {
+    background-color: #e1f0ff;
+    color: #004a9f;
+  }
+  .history-item.user {
+    background-color: #0078d7;
+    color: white;
+    text-align: right;
+  }
+  #clearHistoryBtn {
+    background: #d9534f;
+    color: white;
+    border: none;
+    padding: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 0 0 12px 12px;
+    transition: background 0.3s ease;
+  }
+  #clearHistoryBtn:hover {
+    background: #31c92c;
+  }
+  /* Right main chat panel */
+  #chatMainPanel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    background:orange;
+    color: black;
+    padding: 14px 16px;
+    font-size: 18px;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+  }
+  /* Profile dropdown in header */
+  #profileDropdown {
+    position: relative;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    background: rgba(255 255 255 / 0.2);
+    padding: 6px 12px;
+    border-radius: 20px;
+  }
+  #profileDropdown::after {
+    content: " ▼";
+    font-size: 12px;
+  }
+  #profileMenu {
+    position: absolute;
+    right: 0;
+    top: 110%;
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+    display: none;
+    min-width: 120px;
+    z-index: 1001;
+  }
+  #profileMenu.show {
+    display: block;
+  }
+  #profileMenu button {
+    width: 100%;
+    border: none;
+    background: none;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    font-weight: 500;
+    border-radius: 0;
+  }
+  #profileMenu button:hover {
+    background: #f0f0f0;
+  }
+  .chat-messages {
+    flex: 1;
+    padding: 15px;
+    overflow-y: auto;
+    background: white;
+  }
+  .chat-input {
+    display: flex;
+    padding: 10px;
+    background: white;
+    border-top: 1px solid #ccc;
+  }
+  .chat-input input {
+    flex: 1;
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 20px;
+    outline: none;
+  }
+  .chat-input button {
+    margin-left: 10px;
+    background: #0078d7;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  /* Dropdown styles for actions */
+  .dropdown {
+    position: relative;
+    display: inline-block;
+    margin: 10px 0 10px 10px;
+  }
+  .dropdown-toggle {
+    background: #44a8f5;
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-weight: 600;
+    animation: pulse 1.5s infinite;
+  }
+  @keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+  }
+  .dropdown-menu {
+    position: absolute;
+    top: 110%;
+    left: 0;
+    background: #fff;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+    border-radius: 12px;
+    overflow: hidden;
+    transform-origin: top;
+    transform: scaleY(0);
+    opacity: 0;
+    transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.25s ease;
+    z-index: 1000;
+  }
+  .dropdown-menu.show {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  .dropdown-menu button {
+    display: block;
+    width: 100%;
+    padding: 10px 14px;
+    border: none;
+    background: none;
+    text-align: left;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .dropdown-menu button:hover {
+    background: #f0f0f0;
+  }
+  .bot-message {
+    background: #e1f0ff;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    max-width: 70%;
+    white-space: pre-wrap;
+  }
+  .user-message {
+    background: #0078d7;
+    color: white;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+    margin-left: auto;
+    max-width: 70%;
+  }
+  /* Forms inside chat */
+  .form-section {
+    background: white;
+    border-radius: 10px;
+    padding: 12px;
+    margin-top: 10px;
+    border: 1px solid #ccc;
+  }
+  .form-section label {
+    display: block;
+    margin: 6px 0 4px 0;
+    font-weight: 600;
+  }
+  .form-section input, .form-section select {
+    width: 100%;
+    padding: 8px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    box-sizing: border-box;
+  }
+  .form-section button {
+    padding: 8px 12px;
+    border-radius: 20px;
+    border: none;
+    background: #0078d7;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    width: 100%;
+  }
+  .form-section button:hover {
+    background: #005fa3;
+  }
+</style>
+</head>
+<body>
+
+<!-- Login Container -->
+<div id="loginContainer">
+  <h2>Login</h2>
+  <label for="usernameInput">Username</label>
+  <input type="text" id="usernameInput" autocomplete="username" />
+  <label for="passwordInput">Password</label>
+  <input type="password" id the="passwordInput" autocomplete="current-password" />
+  <button id="loginBtn">Log In</button>
+  <div id="loginError">Invalid username or password.</div>
+</div>
+
+<!-- Chat Container -->
+<div id="chatContainer">
+
+  <!-- Left chat history panel -->
+  <div id="chatHistoryPanel">
+    <header>Chat History</header>
+    <div id="chatHistoryList"></div>
+    <button id="clearHistoryBtn">Clear Chat History</button>
+  </div>
+
+  <!-- Right main chat panel -->
+  <div id="chatMainPanel">
+    <header>
+      Incident Manager ChatBot
+      <div id="profileDropdown" tabindex="0"></div>
+      <div id="profileMenu" role="menu" aria-hidden="true">
+        <button id="profileViewBtn">Profile</button>
+        <button id="logoutBtn">Logout</button>
+      </div>
+    </header>
+
+    <div class="chat-messages" id="chatMessages">
+      <!-- Bot initial greeting + dynamic chat messages -->
+    </div>
+
+    <div class="dropdown" id="actionsDropdown" style="margin-left: 15px; margin-top: 10px;">
+      <button class="dropdown-toggle" id="dropdownToggle">▼ Actions</button>
+      <div class="dropdown-menu" id="botActionMenu">
+        <button class="action-btn" data-action="eGCR Creation">📝 eGCR Creation</button>
+        <button class="action-btn" data-action="Quick Paging">📟 Quick Paging</button>
+        <button class="action-btn" data-action="Incident Prioritization">⚠️ Incident Prioritization</button>
+        <button class="action-btn" data-action="Review Ticket">🔍 Review Ticket</button>
+        <button class="action-btn" data-action="Knowledge Base">🗂️ Knowledge Base</button>
+        <button class="action-btn" data-action="Health Status">💡 Health Status</button>
+        <button class="action-btn" data-action="Corporate Directory">📇 Corporate Directory</button>
+        <button class="action-btn" data-action="Managers Point" id="managersBtn" style="display:none;">👤 Manager's Point</button>
+      </div>
+    </div>
+
+    <div class="chat-input">
+      <input type="text" id="userInput" placeholder="Type your message..." autocomplete="off" />
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- Elements ---
+  const loginContainer = document.getElementById('loginContainer');
+  const chatContainer = document.getElementById('chatContainer');
+  const loginError = document.getElementById('loginError');
+  const chatMessages = document.getElementById('chatMessages');
+  const dropdownToggle = document.getElementById('dropdownToggle');
+  const dropdownMenu = document.getElementById('botActionMenu');
+  const userInput = document.getElementById('userInput');
+  const profileDropdown = document.getElementById('profileDropdown');
+  const profileMenu = document.getElementById('profileMenu');
+  const chatHistoryList = document.getElementById('chatHistoryList');
+  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+  const loginBtn = document.getElementById('loginBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+  const profileViewBtn = document.getElementById('profileViewBtn');
+  const managersBtn = document.getElementById('managersBtn');
+
+  // Multi-step flow states
+  let awaitingIncidentNumberForEGCR = false;
+  let awaitingQuickPagingIncidentNumber = false;
+  let awaitingReviewTicketNumber = false;
+  let awaitingPrioritizationIncidentNumber = false;
+
+  // Incident vars
+  let incidentForEGCR = '';
+  let incidentForPaging = '';
+  let incidentForPrioritization = '';
+  let incidentNumberForReview = '';
+
+  // Current user info (set after login / whoami)
+  let currentUser = { username: null, role: null };
+
+  // --- Helper: API fetch wrapper (sends cookies) ---
+  async function apiFetch(path, method='GET', body=null) {
+    const opts = {
+      method,
+      credentials: 'same-origin', // IMPORTANT: sends session cookie issued by server
+      headers: {}
+    };
+    if (body !== null) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(`/api${path}`, opts);
+    // Try to parse JSON if possible
+    let json = null;
+    try { json = await res.json(); } catch(e) {}
+    if (!res.ok) {
+      const errMsg = (json && json.error) ? json.error : res.statusText;
+      throw new Error(errMsg || 'Network error');
+    }
+    return json;
+  }
+
+  // --- Login / Logout ---
+  loginBtn.addEventListener('click', () => login());
+  logoutBtn.addEventListener('click', () => logout());
+  profileViewBtn.addEventListener('click', () => showProfile());
+
+  async function login() {
+    const username = document.getElementById('usernameInput').value.trim();
+    const password = document.getElementById('passwordInput').value.trim();
+    if (!username || !password) {
+      loginError.textContent = 'Please enter username and password.';
+      loginError.style.display = 'block';
+      return;
+    }
+    try {
+      // POST /api/login with credentials
+      const r = await apiFetch('/login', 'POST', { username, password });
+      if (r && r.ok) {
+        loginError.style.display = 'none';
+        // Attempt to fetch whoami (role). Backend should expose /api/whoami for role info.
+        try {
+          const who = await apiFetch('/whoami', 'GET');
+          if (who && who.ok) {
+            currentUser.username = who.username || username;
+            currentUser.role = who.role || null;
+          } else {
+            currentUser.username = username;
+            currentUser.role = null;
+          }
+        } catch (err) {
+          // If /api/whoami not available, fallback to returned login info if present
+          currentUser.username = r.username || username;
+          currentUser.role = r.role || null;
+        }
+        // Show manager button if role === 'manager' (case-sensitive)
+        if (currentUser.role === 'manager') {
+          managersBtn.style.display = 'block';
+        } else {
+          managersBtn.style.display = 'none';
+        }
+
+        showChat();
+      } else {
+        loginError.textContent = (r && r.error) ? r.error : 'Invalid username or password.';
+        loginError.style.display = 'block';
+      }
+    } catch (err) {
+      loginError.textContent = err.message || 'Login failed';
+      loginError.style.display = 'block';
+      console.error(err);
+    }
+  }
+
+  async function logout() {
+    try {
+      await apiFetch('/logout', 'POST', {});
+    } catch (err) {
+      console.warn('Logout request failed (continuing to clear local UI):', err.message);
+    }
+    currentUser = { username: null, role: null };
+    chatMessages.innerHTML = '';
+    chatHistoryList.innerHTML = '';
+    resetStates();
+    showLogin();
+  }
+
+  // --- UI show/hide ---
+  function showLogin() {
+    loginContainer.style.display = 'flex';
+    chatContainer.style.display = 'none';
+    userInput.value = '';
+    chatMessages.innerHTML = '';
+    chatHistoryList.innerHTML = '';
+    profileDropdown.textContent = '';
+  }
+
+  async function showChat() {
+    loginContainer.style.display = 'none';
+    chatContainer.style.display = 'flex';
+
+    profileDropdown.textContent = currentUser.username || 'User';
+    await restoreChatHistory();
+    renderChatHistoryList();
+
+    // Only show greeting if there is truly no chat history
+    try {
+      const r = await apiFetch('/history', 'GET');
+      if (r && r.ok && (!r.history || r.history.length === 0)) {
+        appendBotMessage("Hi! I'm the Incident ChatBot.<br>How can I assist you today?", true);
+      }
+    } catch (err) {
+      // fallback: show greeting if error fetching history
+      appendBotMessage("Hi! I'm the Incident ChatBot.<br>How can I assist you today?", true);
+    }
+    const actions = document.getElementById('actionsDropdown');
+    chatMessages.insertAdjacentElement('afterbegin', actions);
+    userInput.focus();
+  }
+
+  // --- Message appenders + persistence ---
+  function appendBotMessage(message, isHtml=false) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'bot-message';
+    if (isHtml) msgDiv.innerHTML = message;
+    else msgDiv.textContent = message;
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    saveMessageToHistory('bot', message).then(renderChatHistoryList).catch(console.error);
+  }
+
+  function appendUserMessage(message) {
+    const msgDiv = document.createElement('div');
+    msgDiv.className = 'user-message';
+    msgDiv.textContent = message;
+    chatMessages.appendChild(msgDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    saveMessageToHistory('user', message).then(renderChatHistoryList).catch(console.error);
+  }
+
+  // Save message to server /api/history (POST)
+  async function saveMessageToHistory(sender, message) {
+    try {
+      await apiFetch('/history', 'POST', { sender, message });
+    } catch (err) {
+      console.error('Could not save message', err.message);
+    }
+  }
+
+  // Restore chat history from server /api/history (GET)
+  async function restoreChatHistory() {
+    chatMessages.innerHTML = '';
+    try {
+      const r = await apiFetch('/history', 'GET');
+      if (!r || !r.ok) return;
+      r.history.forEach((m) => {
+        const msgDiv = document.createElement('div');
+        msgDiv.className = m.sender === 'bot' ? 'bot-message' : 'user-message';
+        // NOTE: server messages may contain HTML (links) — server should ensure these are safe.
+        if (m.sender === 'bot') {
+          msgDiv.innerHTML = m.message;
+        } else {
+          msgDiv.textContent = m.message;
+        }
+        chatMessages.appendChild(msgDiv);
+      });
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    } catch (err) {
+      console.error('Could not restore history', err.message);
+    }
+  }
+
+  // Render chat history list on left panel
+  function renderChatHistoryList() {
+    chatHistoryList.innerHTML = '';
+    apiFetch('/history', 'GET').then(r => {
+      if (!r || !r.ok) return;
+      r.history.forEach(({sender, message}, idx) => {
+        const item = document.createElement('div');
+        item.className = 'history-item ' + (sender === 'bot' ? 'bot' : 'user');
+        // Show short snippet for each message (strip HTML)
+        let clean = message.replace(/<[^>]*>?/gm, '');
+        let textSnippet = clean.substring(0, 30);
+        if (clean.length > 30) textSnippet += '...';
+        item.textContent = (sender === 'bot' ? 'Bot: ' : 'You: ') + textSnippet;
+        item.title = clean;
+        item.onclick = () => scrollToMessage(idx);
+        chatHistoryList.appendChild(item);
+      });
+    }).catch(err => {
+      console.error('Could not render history list', err.message);
+    });
+  }
+
+  // Scroll chatMessages to nth message
+  function scrollToMessage(index) {
+    const allMessages = chatMessages.querySelectorAll('.bot-message, .user-message');
+    if (allMessages.length > index) {
+      allMessages[index].scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+  }
+
+  // Clear chat history button
+  clearHistoryBtn.addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to clear the chat history?')) return;
+    try {
+      await apiFetch('/history', 'DELETE', {});
+      chatHistoryList.innerHTML = '';
+      chatMessages.innerHTML = '';
+      appendBotMessage("Hi! I'm the Incident ChatBot.<br>How can I assist you today?", true);
+      const actions = document.getElementById('actionsDropdown');
+      chatMessages.insertAdjacentElement('afterbegin', actions);
+    } catch (err) {
+      alert('Could not clear history: ' + err.message);
+    }
+  });
+
+  // --- Dropdown toggle for actions ---
+  dropdownToggle.addEventListener('click', () => {
+    dropdownMenu.classList.toggle('show');
+  });
+
+  // Close dropdowns when clicking outside
+  document.addEventListener('click', (e) => {
+    if (!dropdownToggle.contains(e.target) && !dropdownMenu.contains(e.target)) {
+      dropdownMenu.classList.remove('show');
+    }
+    if (!profileDropdown.contains(e.target) && !profileMenu.contains(e.target)) {
+      profileMenu.classList.remove('show');
+    }
+  });
+
+  // Profile dropdown toggle
+  profileDropdown.addEventListener('click', () => {
+    profileMenu.classList.toggle('show');
+  });
+
+  // Profile placeholder function
+  function showProfile() {
+    alert(`Profile page for ${escapeHtml(currentUser.username || 'User')}\nRole: ${currentUser.role || 'n/a'}`);
+    profileMenu.classList.remove('show');
+  }
+
+  // Reset multi-step states
+  function resetStates() {
+    awaitingIncidentNumberForEGCR = false;
+    awaitingQuickPagingIncidentNumber = false;
+    awaitingReviewTicketNumber = false;
+    awaitingPrioritizationIncidentNumber = false;
+    incidentForEGCR = '';
+    incidentForPaging = '';
+    incidentForPrioritization = '';
+    incidentNumberForReview = '';
+  }
+
+  // Handle Actions menu clicks
+  document.querySelectorAll('.action-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const option = btn.getAttribute('data-action');
+      handleOption(option);
+      dropdownMenu.classList.remove('show');
+    });
+  });
+
+  function handleOption(option) {
+    resetStates();
+    switch(option) {
+      case 'eGCR Creation':
+        appendBotMessage("Please enter the Incident Number for eGCR creation:");
+        awaitingIncidentNumberForEGCR = true;
+        break;
+
+      case 'Quick Paging':
+        appendBotMessage("Please enter the Incident Number for Quick Paging:");
+        awaitingQuickPagingIncidentNumber = true;
+        break;
+
+      case 'Incident Prioritization':
+        appendBotMessage("Please enter the Incident Number for Incident Prioritization:");
+        awaitingPrioritizationIncidentNumber = true;
+        break;
+
+      case 'Review Ticket':
+        appendBotMessage("Please enter the Incident Number to review:");
+        awaitingReviewTicketNumber = true;
+        break;
+
+      case 'Knowledge Base':
+        appendBotMessage('You can access the <a href="https://mysupportdesk.service-now.com/kb" target="_blank" rel="noopener noreferrer">Knowledge Base</a> here.', true);
+        break;
+
+      case 'Health Status':
+        appendBotMessage('Check <a href="https://mysupportdesk.service-now.com/nav_to.do?uri=%2F$pa_dashboard.do" target="_blank" rel="noopener noreferrer">Health Status</a> here.', true);
+        break;
+
+      case 'Corporate Directory':
+        appendBotMessage('View <a href="http://emd.uswc.uswest.com/emd/index.html" target="_blank" rel="noopener noreferrer">Corporate Directory</a> here.', true);
+        break;
+
+      case "Managers Point":
+        // Manager-specific action - demonstrate role gating client-side (server should also enforce)
+        if (currentUser.role !== 'manager') {
+          appendBotMessage("You don't have permission to access Manager's Point.");
+        } else {
+          appendBotMessage("Welcome to Manager's Point. (Feature coming soon)");
+        }
+        break;
+
+      default:
+        appendBotMessage("Sorry, I didn't understand that option.");
+    }
+  }
+
+  // Generate eGCR number client-side (server will generate authoritative one)
+  function generateEGCRNumber() {
+    const randomNum = Math.floor(10000 + Math.random() * 90000);
+    return `GCR${randomNum}`;
+  }
+
+  // Send message handler (wired to send button and Enter)
+  document.getElementById('sendBtn').addEventListener('click', () => sendMessage());
+  userInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  async function sendMessage() {
+    const text = userInput.value.trim();
+    if (!text) return;
+    appendUserMessage(text);
+    userInput.value = '';
+
+    // Multi-step flows
+    if (awaitingIncidentNumberForEGCR) {
+      incidentForEGCR = text;
+      try {
+        const r = await apiFetch('/action', 'POST', { action: 'start_eGCR', payload: { incident: text, user_text: text }});
+        if (r && r.ok && r.responses) {
+          r.responses.forEach(resp => appendBotMessage(resp.message, !!resp.is_html));
+        } else {
+          appendBotMessage('Server did not return an eGCR. (Try again)');
+        }
+      } catch (err) {
+        appendBotMessage('Server error: ' + err.message);
+      }
+      awaitingIncidentNumberForEGCR = false;
+      return;
+    }
+
+    if (awaitingQuickPagingIncidentNumber) {
+      incidentForPaging = text;
+      showQuickPagingForm(text);
+      awaitingQuickPagingIncidentNumber = false;
+      return;
+    }
+
+    if (awaitingReviewTicketNumber) {
+      try {
+        const r = await apiFetch('/action', 'POST', { action: 'review_ticket', payload: { incident: text, user_text: text }});
+        if (r && r.ok && r.responses) {
+          r.responses.forEach(resp => appendBotMessage(resp.message, !!resp.is_html));
+        }
+      } catch (err) {
+        appendBotMessage('Server error: ' + err.message);
+      }
+      awaitingReviewTicketNumber = false;
+      return;
+    }
+
+    if (awaitingPrioritizationIncidentNumber) {
+      incidentForPrioritization = text;
+      showPrioritizationForm(incidentForPrioritization);
+      awaitingPrioritizationIncidentNumber = false;
+      return;
+    }
+
+    // Default fallback: send free text to server for generic handling
+    try {
+      const r = await apiFetch('/action', 'POST', { action: 'message', payload: { text, user_text: text }});
+      if (r && r.ok && r.responses) {
+        r.responses.forEach(resp => appendBotMessage(resp.message, !!resp.is_html));
+      }
+    } catch (err) {
+      appendBotMessage('Server error: ' + err.message);
+    }
+  }
+
+  // Escape HTML (used by profile display)
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/[&<>"']/g, m => {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m];
+    });
+  }
+
+  // Quick Paging form
+  function showQuickPagingForm(incidentNo) {
+    const html = `
+      <div class="form-section">
+        <div><strong>Quick Paging — Incident:</strong> ${escapeHtml(incidentNo)}</div>
+        <label for="qp_group">Group</label>
+        <input type="text" id="qp_group" placeholder="Enter group (e.g., NOC Group)" />
+        <label for="qp_netpin">Netpin</label>
+        <input type="text" id="qp_netpin" placeholder="Enter netpin" />
+        <label for="qp_individual">Individual</label>
+        <input type="text" id="qp_individual" placeholder="Enter individual (name or netpin)" />
+        <button id="submitPagingBtn">Submit Paging</button>
+      </div>
+    `;
+    appendBotMessage(html, true);
+    // attach handler after DOM insertion
+    setTimeout(() => {
+      const btn = document.getElementById('submitPagingBtn');
+      if (btn) btn.addEventListener('click', submitQuickPaging);
+    }, 30);
+  }
+
+  async function submitQuickPaging() {
+    const group = document.getElementById('qp_group').value.trim() || '(none)';
+    const netpin = document.getElementById('qp_netpin').value.trim() || '(none)';
+    const individual = document.getElementById('qp_individual').value.trim() || '(none)';
+    try {
+      const r = await apiFetch('/action', 'POST', {
+        action: 'quick_paging',
+        payload: { incident: incidentForPaging, group, netpin, individual, user_text: `QuickPaging for ${incidentForPaging}` }
+      });
+      if (r && r.ok && r.responses) {
+        r.responses.forEach(resp => appendBotMessage(resp.message, !!resp.is_html));
+      }
+    } catch (err) {
+      appendBotMessage('Server error: ' + err.message);
+    }
+  }
+
+  // Prioritization form
+  function showPrioritizationForm(incidentNo) {
+    const html = `
+      <div class="form-section">
+        <div><strong>Incident:</strong> ${escapeHtml(incidentNo)}</div>
+        <label for="pri_impact">Impact</label>
+        <select id="pri_impact">
+          <option value="1">High</option>
+          <option value="2">Medium</option>
+          <option value="3">Low</option>
+        </select>
+        <label for="pri_urgency">Urgency</label>
+        <select id="pri_urgency">
+          <option value="1">High</option>
+          <option value="2">Medium</option>
+          <option value="3">Low</option>
+        </select>
+        <button id="submitPriorityBtn">Calculate Priority</button>
+      </div>
+    `;
+    appendBotMessage(html, true);
+    setTimeout(() => {
+      const btn = document.getElementById('submitPriorityBtn');
+      if (btn) btn.addEventListener('click', submitPrioritization);
+    }, 30);
+  }
+
+  async function submitPrioritization() {
+    const impact = document.getElementById('pri_impact').value;
+    const urgency = document.getElementById('pri_urgency').value;
+    try {
+      const r = await apiFetch('/action', 'POST', {
+        action: 'prioritization',
+        payload: { incident: incidentForPrioritization, impact, urgency, user_text: `Prioritization for ${incidentForPrioritization}` }
+      });
+      if (r && r.ok && r.responses) {
+        r.responses.forEach(resp => appendBotMessage(resp.message, !!resp.is_html));
+      }
+    } catch (err) {
+      appendBotMessage('Server error: ' + err.message);
+    }
+  }
+
+  // On page load: check if session exists by calling /api/whoami to automatically open chat
+  window.onload = async () => {
+    try {
+      const who = await apiFetch('/whoami', 'GET');
+      if (who && who.ok && who.username) {
+        currentUser.username = who.username;
+        currentUser.role = who.role || null;
+        if (currentUser.role === 'manager') managersBtn.style.display = 'block';
+        showChat();
+        return;
+      }
+    } catch (err) {
+      // either not logged in or endpoint not present - show login
+    }
+    showLogin();
+  };
+
+</script>
+
+</body>
+</html>

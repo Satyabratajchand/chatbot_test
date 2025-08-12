@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Login - Incident Manager ChatBot</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <h2>Incident Manager ChatBot</h2>
+      <form id="loginForm">
+        <label>Username</label>
+        <input type="text" id="username" autocomplete="username" required />
+        <label>Password</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+        <button type="submit">Login</button>
+        <p id="err" style="color:red;display:none;"></p>
+      </form>
+    </div>
+  </div>
+
+<script>
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = document.getElementById('username').value.trim();
+    const p = document.getElementById('password').value;
+    try {
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({username: u, password: p})
+      });
+      const j = await res.json();
+      if (res.ok && j.ok) {
+        // redirect to main UI
+        window.location.href = '/';
+      } else {
+        document.getElementById('err').textContent = j.error || 'Login failed';
+        document.getElementById('err').style.display = 'block';
+      }
+    } catch (err) {
+      document.getElementById('err').textContent = err.message;
+      document.getElementById('err').style.display = 'block';
+    }
+  });
+</script>
+</body>
+</html>
